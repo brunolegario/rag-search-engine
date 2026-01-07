@@ -3,7 +3,7 @@ import pickle
 import math
 from collections import defaultdict, Counter
 from .text_utils import tokenize_text
-from .search_utils import ( CACHE_DIR, load_movies )
+from .search_utils import ( CACHE_DIR, BM25_K1, load_movies )
 
 class InvertedIndex:
     def __init__(self) -> None:
@@ -64,6 +64,11 @@ class InvertedIndex:
         idf = math.log((totalDocs + 1) / (matchDocs + 1))
         return idf
 
+    def get_bm25_tf(self, doc_id: int, term: str, k1=BM25_K1) -> float:
+        tf = self.get_tf(doc_id, term)
+        bm25_tf = (tf * (k1 + 1)) / (tf + k1)
+        return bm25_tf
+
     def get_bm25_idf(self, term: str) -> float:
         token = tokenize_text(term)
         if len(token) != 1:
@@ -99,6 +104,11 @@ def tf_idf_command(doc_id: int, term: str) -> float:
     tf = tf_command(doc_id, term)
     idf = idf_command(term)
     return tf * idf
+
+def bm25_tf_command(doc_id: int, term: str, k1=BM25_K1) -> float:
+    index = InvertedIndex()
+    index.load()
+    return index.get_bm25_tf(doc_id, term, k1)
 
 def bm25_idf_command(term: str) -> float:
     index = InvertedIndex()
