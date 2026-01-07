@@ -64,6 +64,16 @@ class InvertedIndex:
         idf = math.log((totalDocs + 1) / (matchDocs + 1))
         return idf
 
+    def get_bm25_idf(self, term: str) -> float:
+        token = tokenize_text(term)
+        if len(token) != 1:
+            raise ValueError("Term should be a single token after preprocessing.")
+        token = token[0]
+        totalDocs = len(self.docmap)
+        matchDocs = len(self.get_documents(token))
+        idf = math.log((totalDocs - matchDocs + 0.5) / (matchDocs + 0.5) + 1)
+        return idf
+
     def __add_document(self, doc_id: int, text: str) -> None:
         tokens = tokenize_text(text)
         for token in set(tokens):
@@ -89,3 +99,8 @@ def tf_idf_command(doc_id: int, term: str) -> float:
     tf = tf_command(doc_id, term)
     idf = idf_command(term)
     return tf * idf
+
+def bm25_idf_command(term: str) -> float:
+    index = InvertedIndex()
+    index.load()
+    return index.get_bm25_idf(term)
