@@ -10,8 +10,9 @@ from lib.inverted_index import (
     tf_idf_command, 
     bm25_tf_command,
     bm25_idf_command, 
+    bm25_search_command
 )
-from lib.search_utils import BM25_K1
+from lib.search_utils import BM25_K1, BM25_B, DEFAULT_SEARCH_LIMIT
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
@@ -37,9 +38,14 @@ def main() -> None:
     bm25_tf_parser.add_argument("doc_id", type=int, help="Document ID")
     bm25_tf_parser.add_argument("term", type=str, help="Term to get BM25 TF for")
     bm25_tf_parser.add_argument("k1", type=float, nargs='?', default=BM25_K1, help="BM25 k1 parameter (default: 1.5)")
+    bm25_tf_parser.add_argument("b", type=float, nargs='?', default=BM25_B, help="BM25 b parameter (default: 0.75)")
 
     bm25_idf_parser = subparsers.add_parser("bm25idf", help="Get BM25 IDF for a term")
     bm25_idf_parser.add_argument("term", type=str, help="Term to get BM25 IDF")
+
+    bm25_search_parser = subparsers.add_parser("bm25search", help="Search movies using BM25")
+    bm25_search_parser.add_argument("query", type=str, help="Search query")
+    bm25_search_parser.add_argument("limit", type=int, nargs='?', default=DEFAULT_SEARCH_LIMIT, help="Number of results to return (default: 5)")
 
     args = parser.parse_args()
 
@@ -68,6 +74,10 @@ def main() -> None:
         case "bm25idf":
             bm25_idf_value = bm25_idf_command(args.term)
             print(f"BM25 IDF score of '{args.term}': {bm25_idf_value:.2f}")
+        case "bm25search":
+            bm25_results = bm25_search_command(args.query, args.limit)
+            for i, result in enumerate(bm25_results, start=1):
+                print(f"{i}. ({bm25_results[i-1]['id']}) {result['title']} - Score: {result['score']:.2f}")
         case _:
             parser.print_help()
 
