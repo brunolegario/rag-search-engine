@@ -1,6 +1,6 @@
 import os
 import pickle
-from collections import defaultdict
+from collections import defaultdict, Counter
 from .text_utils import tokenize_text
 from .search_utils import ( CACHE_DIR, load_movies )
 
@@ -8,8 +8,10 @@ class InvertedIndex:
     def __init__(self) -> None:
         self.index = defaultdict(set)
         self.docmap: dict[int, dict] = {}
+        self.term_frequencies: dict[int, Counter] = {}
         self.index_path = os.path.join(CACHE_DIR, 'index.pkl')
         self.docmap_path = os.path.join(CACHE_DIR, 'docmap.pkl')
+        self.tf_path = os.path.join(CACHE_DIR, 'term_frequencies.pkl')
 
     def build(self) -> None:
         movies = load_movies()
@@ -25,26 +27,44 @@ class InvertedIndex:
             pickle.dump(self.index, f)
         with open(self.docmap_path, 'wb') as f:
             pickle.dump(self.docmap, f)
+        with open(self.tf_path, 'wb') as f:
+            pickle.dump(self.term_frequencies, f)
 
     def load(self):
-        if not os.path.exists(self.index_path) or not os.path.exists(self.docmap_path):
+        if not os.path.exists(self.index_path) or not os.path.exists(self.docmap_path) or not os.path.exists(self.tf_path):
             raise FileNotFoundError("Inverted index files not found. Please build the index first.")
         with open(self.index_path, 'rb') as f:
             self.index = pickle.load(f)
         with open(self.docmap_path, 'rb') as f:
             self.docmap = pickle.load(f)
+        with open(self.tf_path, 'rb') as f:
+            self.term_frequencies = pickle.load(f)
 
     def get_documents(self, term: str) -> list[int]:
         token = term.lower()
         doc_ids = self.index.get(token, set())
         return sorted(list(doc_ids))
 
+    def get_tf(self, doc_id: int, term: str):
+        tokens = tokenize_text(term)
+        if len(tokens) != 1:
+            raise ValueError("Term should be a single token after preprocessing.")
+        token = tokens[0]
+        tf_counter = self.term_frequencies.get(doc_id, Counter())
+        return tf_counter.get(token, 0)
+
     def __add_document(self, doc_id: int, text: str) -> None:
         tokens = tokenize_text(text)
         for token in set(tokens):
             self.index[token].add(doc_id)
+        self.term_frequencies[doc_id].update(tokens)
 
 def build_command() -> None:
     index = InvertedIndex()
     index.build()
     index.save()
+
+def tf_command(doc_id: int, term: str) -> int:
+    index = InvertedIndex()
+    index.load()
+    return index.get_tf(doc_id, term)
