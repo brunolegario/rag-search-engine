@@ -84,3 +84,8 @@ def idf_command(term: str) -> float:
     index = InvertedIndex()
     index.load()
     return index.get_idf(term)
+
+def tf_idf_command(doc_id: int, term: str) -> float:
+    tf = tf_command(doc_id, term)
+    idf = idf_command(term)
+    return tf * idf
