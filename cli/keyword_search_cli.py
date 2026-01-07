@@ -6,6 +6,7 @@ from lib.keyword_search import search_command
 from lib.inverted_index import (
     build_command,
     tf_command,
+    idf_command, 
 )
 
 def main() -> None:
@@ -20,6 +21,9 @@ def main() -> None:
     tf_parser = subparsers.add_parser("tf", help="Get term frequency for a term in a document")
     tf_parser.add_argument("doc_id", type=int, help="Document ID")
     tf_parser.add_argument("term", type=str, help="Term to get frequency for")
+
+    idf_parser = subparsers.add_parser("idf", help="Get inverse document frequency for a term")
+    idf_parser.add_argument("term", type=str, help="Term to get IDF")
 
     args = parser.parse_args()
 
@@ -36,6 +40,9 @@ def main() -> None:
         case "tf":
             frequency = tf_command(args.doc_id, args.term)
             print(f"Term Frequency of '{args.term}' in document '{args.doc_id}': {frequency}")
+        case "idf":
+            idf_value = idf_command(args.term)
+            print(f"Inverse Document Frequency of '{args.term}': {idf_value:.2f}")
         case _:
             parser.print_help()
 

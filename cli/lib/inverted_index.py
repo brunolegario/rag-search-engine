@@ -1,5 +1,6 @@
 import os
 import pickle
+import math
 from collections import defaultdict, Counter
 from .text_utils import tokenize_text
 from .search_utils import ( CACHE_DIR, load_movies )
@@ -53,6 +54,16 @@ class InvertedIndex:
         tf_counter = self.term_frequencies.get(doc_id, Counter())
         return tf_counter.get(token, 0)
 
+    def get_idf(self, term: str) -> float:
+        token = tokenize_text(term)
+        if len(token) != 1:
+            raise ValueError("Term should be a single token after preprocessing.")
+        token = token[0]
+        totalDocs = len(self.docmap)
+        matchDocs = len(self.get_documents(token))
+        idf = math.log((totalDocs + 1) / (matchDocs + 1))
+        return idf
+
     def __add_document(self, doc_id: int, text: str) -> None:
         tokens = tokenize_text(text)
         for token in set(tokens):
@@ -68,3 +79,8 @@ def tf_command(doc_id: int, term: str) -> int:
     index = InvertedIndex()
     index.load()
     return index.get_tf(doc_id, term)
+
+def idf_command(term: str) -> float:
+    index = InvertedIndex()
+    index.load()
+    return index.get_idf(term)
